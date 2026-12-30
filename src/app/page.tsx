@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { currentUser, homeFor } from "@/modules/auth/session.ts";
 import { listServices } from "@/modules/catalog/service.ts";
+import { TermsDialog } from "@/modules/legal/TermsDialog";
 import { Cartilla } from "@/modules/pets/Cartilla";
 import type { Pet } from "@/modules/pets/domain.ts";
 import { CLINIC } from "@/shared/clinic.ts";
@@ -112,6 +113,7 @@ export default async function Home() {
       <footer className="site-footer">
         <p>PetFriend es un proyecto de portafolio. La clínica, los precios y el teléfono son ficticios.</p>
         <p>Fotografías de Unsplash.</p>
+        <TermsDialog label="Términos y condiciones" />
       </footer>
     </>
   );

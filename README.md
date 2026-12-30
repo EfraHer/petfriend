@@ -60,12 +60,18 @@ El cliente puede editar la ficha de su mascota **hasta que la veterinaria confir
 
 La primera vez que corras las pruebas end-to-end, instala el navegador con `npx playwright install chromium`.
 
+## Cambiar los términos y condiciones
+
+Reemplaza `public/legal/terminos-y-condiciones.pdf` por el archivo nuevo, con el mismo nombre. No hay que tocar el código: la vista previa, la descarga y la impresión usan ese archivo. Cada cuenta nueva guarda la fecha en que aceptó y la huella (SHA-256) del PDF vigente.
+
+El documento incluido es un ejemplo sin validez legal.
+
 ## Estructura
 
 ```text
 src/
   app/        Rutas y páginas: inicio, acceso, mi-cuenta, panel y api
-  modules/    Un módulo por tema: auth, pets, appointments, catalog, users, audit
+  modules/    Un módulo por tema: auth, pets, appointments, catalog, users, audit, legal
   shared/     Base de datos, formatos y componentes comunes
 scripts/      Datos de demostración
 tests/        unit, integration y e2e

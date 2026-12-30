@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL CHECK (role IN ('client','reception','admin','owner')),
   password_hash TEXT,
   activation_hash TEXT,
+  terms_accepted_at TEXT,
+  terms_hash TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

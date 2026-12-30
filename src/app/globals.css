@@ -117,6 +117,20 @@ img { object-fit: cover; }
 .big-phone { font: 700 clamp(2rem, 4.5vw, 3.25rem)/1.1 var(--display); }
 .site-footer { padding: 2rem var(--gutter); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; color: var(--muted); }
 
+/* Términos */
+.link-button { padding: 0; border: 0; background: none; color: var(--blue); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.terms-field { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
+.terms-field label { display: flex; align-items: center; gap: 0.6rem; }
+.terms-field input { width: 1.25rem; height: 1.25rem; flex: none; margin: 0; accent-color: var(--blue); }
+.terms { width: min(54rem, calc(100vw - 2rem)); height: min(60rem, calc(100dvh - 2rem)); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0.6rem; color: var(--ink); }
+.terms[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.terms::backdrop { background: rgb(13 52 82 / 0.7); }
+.terms header, .terms footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.9rem 1.25rem; }
+.terms header { justify-content: space-between; flex-wrap: nowrap; }
+.terms h2 { font-size: 1.5rem; }
+.terms-fallback { padding: 2rem 1.25rem; background: var(--mist); max-width: none; }
+.terms iframe { width: 100%; height: 100%; border: 0; background: var(--mist); }
+
 /* Cuenta y panel */
 .app { max-width: 72rem; margin: 0 auto; padding: 2.5rem var(--gutter) 5rem; display: grid; gap: 1.5rem; }
 .app h2 { font-size: 1.7rem; }
@@ -139,7 +153,7 @@ img { object-fit: cover; }
 .field { display: grid; gap: 0.3rem; min-width: 0; }
 .field > span, .slots legend { font-weight: 600; }
 .field small, .estimate small { color: var(--muted); font-size: 0.95rem; }
-input:not([type="radio"]), select, textarea {
+input:not([type="radio"], [type="checkbox"]), select, textarea {
   width: 100%; min-width: 0; padding: 0.6rem 0.75rem; border: 1.5px solid #7890a1; border-radius: 0.4rem; background: var(--white); color: var(--ink); font: inherit;
 }
 .slots { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }

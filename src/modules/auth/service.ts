@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type Db, isUniqueViolation, one, run } from "../../shared/db/connection.ts";
 import { AppError } from "../../shared/errors.ts";
+import { currentTermsHash } from "../legal/service.ts";
 import { hashPassword, hashToken, newToken, verifyPassword } from "./password.ts";
 import type { Role } from "./permissions.ts";
 
@@ -22,19 +23,23 @@ const password = z
   .min(8, "La contraseña debe tener al menos 8 caracteres.")
   .max(128, "La contraseña es demasiado larga.");
 
-export const registerSchema = contactSchema.extend({ password });
+const terms = z.literal("on", "Para continuar, acepta los términos y condiciones.");
+
+export const registerSchema = contactSchema.extend({ password, terms });
 export const activateSchema = z.object({
   email: contactSchema.shape.email,
   code: z.string().trim().toUpperCase().min(1, "Escribe el código que te dio recepción."),
   password,
+  terms,
 });
 
 export function register(db: Db, input: z.infer<typeof registerSchema>): number {
   try {
     return run(
       db,
-      "INSERT INTO users (name, email, phone, role, password_hash) VALUES (?, ?, ?, 'client', ?)",
-      input.name, input.email, input.phone, hashPassword(input.password),
+      `INSERT INTO users (name, email, phone, role, password_hash, terms_accepted_at, terms_hash)
+       VALUES (?, ?, ?, 'client', ?, CURRENT_TIMESTAMP, ?)`,
+      input.name, input.email, input.phone, hashPassword(input.password), currentTermsHash(),
     ).id;
   } catch (error) {
     if (isUniqueViolation(error))
@@ -62,8 +67,10 @@ export function activate(db: Db, input: z.infer<typeof activateSchema>): number 
   );
   if (!user) throw new AppError("El correo o el código no coinciden. Revisa el código con recepción.");
   run(
-    db, "UPDATE users SET password_hash = ?, activation_hash = NULL WHERE id = ?",
-    hashPassword(input.password), user.id,
+    db,
+    `UPDATE users SET password_hash = ?, activation_hash = NULL,
+     terms_accepted_at = CURRENT_TIMESTAMP, terms_hash = ? WHERE id = ?`,
+    hashPassword(input.password), currentTermsHash(), user.id,
   );
   return user.id;
 }

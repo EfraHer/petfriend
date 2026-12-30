@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { book, changeStatus, freeSlots, listForOwner } from "../../src/modules/appointments/service.ts";
 import { listAudit } from "../../src/modules/audit/service.ts";
 import type { Actor, Role } from "../../src/modules/auth/permissions.ts";
-import { activate, authenticate, createSession, findSessionUser, register } from "../../src/modules/auth/service.ts";
+import {
+  activate, authenticate, createSession, findSessionUser, register, registerSchema,
+} from "../../src/modules/auth/service.ts";
 import { updatePrice } from "../../src/modules/catalog/service.ts";
 import type { PetInput } from "../../src/modules/pets/domain.ts";
 import { createPet, getPet, updatePet } from "../../src/modules/pets/service.ts";
 import { changeStaffRole, createClient, createStaff } from "../../src/modules/users/service.ts";
-import { type Db, openDb, run } from "../../src/shared/db/connection.ts";
+import { currentTermsHash } from "../../src/modules/legal/service.ts";
+import { type Db, one, openDb, run } from "../../src/shared/db/connection.ts";
 
 const NOW = "2026-03-02T08:00";
 const SLOT = "2026-03-02T10:00";
@@ -103,10 +106,10 @@ describe("cuentas", () => {
   const contact = { name: "Nueva Persona", email: "nueva@x.test", phone: "5555550199" };
 
   it("registra, inicia sesión y caduca la sesión", () => {
-    const id = register(db, { ...contact, password: "clave-segura" });
+    const id = register(db, { ...contact, password: "clave-segura", terms: "on" });
     expect(authenticate(db, "NUEVA@x.test", "clave-segura")).toBe(id);
     expect(() => authenticate(db, contact.email, "incorrecta")).toThrow(/no coinciden/);
-    expect(() => register(db, { ...contact, password: "clave-segura" })).toThrow(/ya está registrado/);
+    expect(() => register(db, { ...contact, password: "clave-segura", terms: "on" })).toThrow(/ya está registrado/);
     const token = createSession(db, id, 0);
     expect(findSessionUser(db, token, 1)?.role).toBe("client");
     expect(findSessionUser(db, token, 8 * 86_400_000)).toBeUndefined();
@@ -115,10 +118,19 @@ describe("cuentas", () => {
   it("quien se registra por teléfono activa su cuenta una sola vez", () => {
     const { id, code } = createClient(db, reception, contact);
     expect(() => authenticate(db, contact.email, "")).toThrow();
-    const input = { email: contact.email, code, password: "mi-clave-nueva" };
+    const input = { email: contact.email, code, password: "mi-clave-nueva", terms: "on" as const };
     expect(activate(db, input)).toBe(id);
     expect(() => activate(db, input)).toThrow(/código/);
     expect(authenticate(db, contact.email, "mi-clave-nueva")).toBe(id);
+  });
+
+  it("exige aceptar los términos y guarda cuándo y qué versión se aceptó", () => {
+    const data = { ...contact, password: "clave-segura" };
+    expect(registerSchema.safeParse(data).error?.issues[0]?.message).toMatch(/acepta los términos/);
+    const id = register(db, { ...data, terms: "on" });
+    const row = one<{ terms_accepted_at: string; terms_hash: string }>(db, "SELECT * FROM users WHERE id = ?", id);
+    expect(row?.terms_accepted_at).toMatch(/^\d{4}-/);
+    expect(row?.terms_hash).toBe(currentTermsHash());
   });
 
   it("los permisos del equipo se respetan", () => {

@@ -10,12 +10,20 @@ export function openDb(path: string): Db {
   const db = new DatabaseSync(path);
   db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  addMissingColumns(db);
   const insert = db.prepare(
     `INSERT OR IGNORE INTO services (slug, name, description, base_price_cents, price_by_size)
      VALUES (?, ?, ?, ?, ?)`,
   );
   for (const service of INITIAL_SERVICES) insert.run(...service);
   return db;
+}
+
+/** Actualiza bases creadas antes de que existiera el registro de aceptación de términos. */
+function addMissingColumns(db: Db): void {
+  const columns = new Set(db.prepare("PRAGMA table_info(users)").all().map((column) => column.name));
+  for (const column of ["terms_accepted_at", "terms_hash"])
+    if (!columns.has(column)) db.exec(`ALTER TABLE users ADD COLUMN ${column} TEXT`);
 }
 
 export const databasePath = () => process.env.DATABASE_PATH ?? "./data/petfriend.db";

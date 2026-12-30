@@ -33,6 +33,7 @@ test("una persona nueva crea cuenta, registra a su mascota y agenda", async ({ p
   await page.getByLabel("Correo").fill("pablo@petfriend.test");
   await page.getByLabel("Teléfono").fill("55 5555 0177");
   await page.getByLabel("Contraseña").fill("clave-de-prueba");
+  await page.getByLabel("Acepto los términos y condiciones").check();
   await page.getByRole("button", { name: "Crear cuenta" }).click();
 
   await page.getByRole("link", { name: "Registrar mascota" }).click();
@@ -111,9 +112,29 @@ test("recepción registra por teléfono y la persona activa su cuenta", async ({
   await client.getByLabel("Correo").fill("rosa@petfriend.test");
   await client.getByLabel("Código de activación").fill(code);
   await client.getByLabel("Contraseña nueva").fill("clave-de-rosa");
+  await client.getByLabel("Acepto los términos y condiciones").check();
   await client.getByRole("button", { name: "Activar cuenta" }).click();
   await expect(client.getByRole("heading", { name: "Mis mascotas" })).toBeVisible();
   await client.context().close();
+});
+
+test("los términos se pueden ver y descargar, y son obligatorios", async ({ page }) => {
+  await page.goto("/registro");
+  await page.getByLabel("Nombre completo").fill("Sin Aceptar");
+  await page.getByRole("button", { name: "Leer los términos" }).click();
+  const dialog = page.getByRole("dialog", { name: "Términos y condiciones" });
+  // Hay navegadores sin visor de PDF: ahí debe aparecer el aviso en lugar de un hueco vacío.
+  await expect(dialog.getByTitle(/Vista previa/).or(dialog.getByText(/no muestra archivos PDF/))).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Imprimir" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("link", { name: "Descargar" }).click();
+  expect((await download).suggestedFilename()).toBe("terminos-y-condiciones.pdf");
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+
+  await expect(page.getByLabel("Nombre completo")).toHaveValue("Sin Aceptar");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(page.getByLabel("Acepto los términos y condiciones")).not.toBeChecked();
+  await expect(page).toHaveURL(/\/registro$/);
 });
 
 test("sin sesión no hay acceso a cuentas ni horarios", async ({ page, request }) => {
